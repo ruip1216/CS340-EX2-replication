@@ -2,9 +2,9 @@ import csv
 import statistics
 from pathlib import Path
 
-input_file = Path("results_from_docker/raw_data_extended.csv")
-summary_file = Path("results/statistical_summary.csv")
-overhead_file = Path("results/overhead_summary.csv")
+input_file = Path("results_from_docker/raw_data_extended_v1.0.csv")
+summary_file = Path("results/statistical_summary_v1.0.csv")
+overhead_file = Path("results/overhead_summary_v1.0.csv")
 
 results = {}
 with input_file.open("r", newline="") as file:

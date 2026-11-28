@@ -16,7 +16,7 @@ plt.ylabel("Time Overhead (%)")
 plt.bar_label(bars, fmt="%.2f%%", padding=3)
 plt.ylim(0, 250)
 plt.tight_layout()
-plt.savefig("results/figures/execution_time_overhead.png", dpi=300)
+plt.savefig("results/figures/execution_time_overhead_v1.0.png", dpi=300)
 plt.close()
 
 # Figure 2: Memory Overhead
@@ -29,7 +29,7 @@ plt.ylabel("Memory Overhead (%)")
 plt.bar_label(bars, fmt="%.2f%%", padding=3)
 plt.ylim(0, 35)
 plt.tight_layout()
-plt.savefig("results/figures/memory_overhead.png", dpi=300)
+plt.savefig("results/figures/memory_overhead_v1.0.png", dpi=300)
 plt.close()
 
 print("Both figures have been generated successfully.")

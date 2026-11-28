@@ -36,9 +36,9 @@ The overhead was calculated by comparing the ASan version with the Normal versio
 | Cholesky | 212.81% | 18.18% |
 | MVT | 55.56% | 24.07% |
 
-![Execution Time Overhead](../results/figures/execution_time_overhead.png)
+![Execution Time Overhead](../results/figures/execution_time_overhead_v1.0.png)
 
-![Memory Overhead](../results/figures/memory_overhead.png)
+![Memory Overhead](../results/figures/memory_overhead_v1.0.png)
 
 ### 2.3 Main Observations
 
