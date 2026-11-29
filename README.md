@@ -152,6 +152,13 @@ clang -fsanitize=address -fsanitize-address-use-after-scope -g tests/test_scope.
 - **Original Paper:** Konstantin Serebryany, Derek Bruening, Alexander Potapenko, and Dmitry Vyukov. *"AddressSanitizer: A Fast Address Sanity Checker."* USENIX Annual Technical Conference (USENIX ATC 2012).
 - **Benchmark Suite:** PolyBench/C (open-source polyhedral benchmark suite), retrieved via `scripts/download_benchmarks.sh` to substitute the proprietary SPEC CPU2006 suite (see `docs/deviations.md` for full justification).
 
+### Credits, License & Code Modifications
+
+- **Original Tool & License:** AddressSanitizer (Serebryany et al., USENIX ATC 2012), integrated into LLVM/Clang (`clang-18` in Docker / `Clang 21.1.8` in WSL2), licensed under the **Apache License v2.0 with LLVM Exceptions**.
+- **Benchmark Suite & License:** PolyBench/C (fetched via `scripts/download_benchmarks.sh`), licensed under the **PolyBench/C BSD-style academic license**.
+- **Starting Commit / Baseline:** Built from scratch on top of upstream Clang ASan and unmodified PolyBench/C kernels (no upstream source files were modified).
+- **Files Authored by Team:** `Dockerfile`, `Makefile`, `scripts/download_benchmarks.sh`, `scripts/run_experiments.sh`, `tests/*.c`, `results/analysis_v1.0.py`, and `results/figures/plot_results_v1.0.py`.
+
 ---
 
 ## Supplementary Research Context
