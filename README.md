@@ -116,3 +116,104 @@ python3 results/figures/plot_results.py
 
 - **Original Paper:** Konstantin Serebryany, Derek Bruening, Alexander Potapenko, and Dmitry Vyukov. *"AddressSanitizer: A Fast Address Sanity Checker."* USENIX Annual Technical Conference (USENIX ATC 2012).
 - **Benchmark Suite:** PolyBench/C (open-source polyhedral benchmark suite), retrieved via `scripts/download_benchmarks.sh` to substitute the proprietary SPEC CPU2006 suite (see `docs/deviations.md` for full justification).
+
+---
+
+## Supplementary Research Context
+
+This section adds research context and interpretation notes to the original project guide. It does not replace the build instructions, experiment commands, or file descriptions above.
+
+### Research Questions
+
+The experiments are organized around three questions:
+
+| ID | Research question | Evaluation focus |
+| :--- | :--- | :--- |
+| **C1 – Detection Capability** | Can ASan detect the selected memory errors? | Heap buffer overflow, stack buffer overflow, global buffer overflow, and use-after-free test cases. |
+| **C2 – Performance Overhead** | How does ASan affect execution time? | Comparison of Normal and ASan builds for GEMM, Cholesky, and MVT. |
+| **C3 – Memory Overhead** | How does ASan affect memory usage? | Comparison of the memory measurements recorded for Normal and ASan builds. The available CSV files label these values as RSS. |
+
+The four vulnerability test cases are used to examine detection capability. The PolyBench/C kernels are used for performance and memory measurements. These are separate parts of the evaluation and should be interpreted separately.
+
+### How ASan Detects Memory Errors
+
+The ASan build is enabled through compiler instrumentation. In the recorded WSL2 build configuration, the command-line options include:
+
+```bash
+-fsanitize=address -g
+```
+
+The main mechanisms relevant to this project are:
+
+- **Compiler instrumentation:** the compiler adds checks around relevant memory accesses. At runtime, these checks can detect accesses to memory that ASan has marked as invalid.
+- **Shadow memory:** ASan maintains metadata that describes whether application-memory addresses are accessible. The runtime checks this metadata when instrumented code accesses memory.
+- **Redzones:** ASan places protected regions around selected memory objects and marks those regions as inaccessible. An out-of-bounds access that reaches a redzone can therefore be detected.
+
+The `-g` option generates debugging information. It helps ASan produce reports that identify the source location associated with a detected error.
+
+These mechanisms explain the detection approach; they are not additional experimental metrics in this project.
+
+### Experimental Design and Measurement Notes
+
+The study compares two build configurations:
+
+- **Normal build:** compiled without AddressSanitizer instrumentation.
+- **ASan build:** compiled with AddressSanitizer instrumentation.
+
+For performance and memory evaluation, the selected PolyBench/C workloads are GEMM, Cholesky, and MVT. The project workflow uses the Makefile and `scripts/run_experiments.sh` to automate builds and measurements.
+
+The available CSV structure contains individual run fields and average fields for execution time and RSS. Statistical summaries should be treated as final only after the raw records have been checked for:
+
+1. the number of valid runs for each workload and build type;
+2. correct pairing between Normal and ASan runs;
+3. missing or invalid measurements; and
+4. consistency between the raw values and the reported averages and standard deviations.
+
+Do not infer a complete set of valid repeated trials solely from the presence of three run columns in a CSV file.
+
+### Cross-Environment Validation
+
+The project records the following GEMM timing comparison:
+
+| Environment | Normal build | ASan build |
+| :--- | ---: | ---: |
+| WSL2 | 0.30 s | 0.57 s |
+| Docker | 0.30 s | 0.58 s |
+
+The close timings provide an initial indication that the GEMM result is similar in these two recorded environments. This comparison is limited to the reported GEMM measurements. By itself, it does not establish reproducibility for every workload, hardware platform, or measurement.
+
+### Relationship to the Original Paper
+
+The current study adapts the original paper's evaluation to the tools and workloads available to the project. The project materials identify the following differences:
+
+| Dimension | Original-paper setup recorded in the project materials | Current study |
+| :--- | :--- | :--- |
+| Benchmark suite | SPEC CPU2006 | PolyBench/C (`gemm`, `cholesky`, `mvt`) |
+| Hardware | HP Z600 workstation | Intel i9 and i7 machines |
+| Memory metric | VmPeak | RSS, as labelled in the available CSV headers |
+
+These differences affect how the results should be interpreted. PolyBench/C is not the same benchmark suite as SPEC CPU2006, and RSS is not the same memory metric as VmPeak. The results should therefore be presented as a replication-oriented evaluation using a modified experimental setup, not as a direct numerical reproduction of the original paper.
+
+### Evidence Scope and Current Limitations
+
+The repository contains source files, scripts, raw CSV data, logs, environment records, analysis outputs, and research documentation. Derived summaries and plots should remain traceable to the corresponding raw measurements.
+
+The following details require confirmation from the original run records and the contributors who produced them before making stronger claims:
+
+1. **CSV provenance:** the reported batch mapping (`first_i9_second_i7_extended_i9`) and the mapping of individual rows to source machines.
+2. **Workload coverage:** whether all three PolyBench/C workloads were completed on both hardware platforms.
+3. **Memory collection method:** the exact command and sampling method used to obtain the RSS values in the CSV files.
+4. **Build configuration:** the compiler version and paired compilation flags used for every Normal/ASan build in each environment.
+5. **Statistical processing:** the valid run count, Normal/ASan pairing, and consistency of the raw values with the calculated averages and standard deviations.
+
+Until these points have been checked, conclusions that depend on them should be described as preliminary. In particular, a single cross-environment GEMM comparison should not be generalized to the full workload suite.
+
+### Interpreting the Results
+
+The project evaluates three related but distinct aspects of AddressSanitizer:
+
+- **Detection:** whether the selected memory errors are reported.
+- **Performance:** how much execution time changes between Normal and ASan builds.
+- **Memory:** how the recorded memory-use measurements change between Normal and ASan builds.
+
+These results should be reported separately before drawing an overall conclusion about the engineering trade-off. A claim should be treated as supported only when the relevant raw data, execution configuration, and measurement procedure are available for inspection.
