@@ -22,7 +22,7 @@ This repository contains the replication and extension framework for the USENIX 
 - `docs/`: Complete project documentation, including paper analysis, extracted claims, claim verification, experimental design, environment setup (`environment.md`), and paper-vs-ours deviations (`deviations.md`).
 - `scripts/`: Automation scripts (`download_benchmarks.sh`, `run_experiments.sh`) for fetching PolyBench/C and executing repeated performance measurements.
 - `tests/`: Intentional C memory bug test cases (`test_asan.c`, `test_stack.c`, `test_global.c`, `test_uaf.c`) and boundary/edge-case tests (`sptest_dfs.c`, `sptest_loop.c`)，and extension tests (`fuzz_target.c`, `test_scope.c`).
-- `results/`: Collected experimental outputs, including ASan detection logs (`.log`), `detection_results.md`, WSL2 benchmark data (`raw_data.csv`), statistical summaries (`statistical_summary.csv`, `overhead_summary.csv`), `analysis.py`, and generated plots under `results/figures/`.Extension evidence is stored in `results/extension_evidence/`.
+- `results/`: Collected experimental outputs, including ASan detection logs (`.log`), `detection_results.md`, WSL2 benchmark data (`raw_data.csv`), statistical summaries (`statistical_summary.csv`, `overhead_summary.csv`), `analysis.py`, and generated plots under `results/figures/`.Extension evidence is stored in( `results/afl_fuzz_ui.png`,`results/scope_silent_blind_spot.png`,`results/scope_asan_caught.png`).
 - `results_from_docker/`: Cross-environment validation datasets (`raw_data.csv`, `raw_data_extended.csv`), environment snapshots, and compile logs generated inside Docker.
 
 ## Environment Requirements
