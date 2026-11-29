@@ -5,7 +5,7 @@ This repository contains the replication and extension framework for the USENIX 
 1. **Claim 1 (Detection Capability):** Effectiveness in detecting Heap, Stack, and Global Buffer Overflows as well as Use-After-Free errors, along with boundary cases.
 2. **Claim 2 (Performance & Memory Overhead):** Execution time slowdown and Peak RSS memory overhead introduced by `-fsanitize=address`.
 3. **Extension 1 (Workload-Dependent Overhead):** Sensitivity of ASan runtime and memory overhead across distinct PolyBench/C computational kernels.
-4. **Extension 2 (Detection Boundary & Fuzzing):** Automated vulnerability discovery via AFL++ fuzzing and deep testing of ASan's blind spots in stack variable lifetime (Use-After-Scope).
+4. **Extension 2 (Detection Boundary & Fuzzing):** Automated vulnerability discovery via AFL++ fuzzing and configuration-dependent testing of stack variable lifetime detection (Use-After-Scope).
 
 ## Team Members & Roles
 
@@ -21,9 +21,9 @@ This repository contains the replication and extension framework for the USENIX 
 - `.gitignore`: Excludes compiled binaries, downloaded benchmark sources, and temporary OS files.
 - `docs/`: Complete project documentation, including paper analysis, extracted claims, claim verification, experimental design, environment setup (`environment.md`), and paper-vs-ours deviations (`deviations.md`).
 - `scripts/`: Automation scripts (`download_benchmarks.sh`, `run_experiments.sh`) for fetching PolyBench/C and executing repeated performance measurements.
-- `tests/`: Intentional C memory bug test cases (`test_asan.c`, `test_stack.c`, `test_global.c`, `test_uaf.c`) and boundary/edge-case tests (`sptest_dfs.c`, `sptest_loop.c`)，and extension tests (`fuzz_target.c`, `test_scope.c`).
-- `results/`: Collected experimental outputs, including ASan detection logs (`.log`), `detection_results.md`, WSL2 benchmark data (`raw_data.csv`), statistical summaries (`statistical_summary.csv`, `overhead_summary.csv`), `analysis.py`, and generated plots under `results/figures/`.Extension evidence is stored in( `results/afl_fuzz_ui.png`,`results/scope_silent_blind_spot.png`,`results/scope_asan_caught.png`).
-- `results_from_docker/`: Cross-environment validation datasets (`raw_data.csv`, `raw_data_extended.csv`), environment snapshots, and compile logs generated inside Docker.
+- `tests/`: Intentional C memory bug test cases (`test_asan.c`, `test_stack.c`, `test_global.c`, `test_uaf.c`), boundary/edge-case tests (`sptest_dfs.c`, `sptest_loop.c`), and extension tests (`fuzz_target.c`, `test_scope.c`).
+- `results/`: Collected experimental outputs, including ASan detection logs (`.log`), `detection_results.md`, WSL2 benchmark data (`raw_data.csv`), statistical summaries (`statistical_summary_v1.0.csv`, `overhead_summary_v1.0.csv`), `analysis_v1.0.py`, and generated plots under `results/figures/`. Extension evidence is stored in `results/afl_fuzz_ui.png`, `results/scope_silent_blind_spot.png`, and `results/scope_asan_caught.png`.
+- `results_from_docker/`: Cross-environment validation datasets (`raw_data.csv`, `raw_data_extended_v1.0.csv`), environment snapshots, and compile logs generated inside Docker.
 
 ## Environment Requirements
 
@@ -88,7 +88,7 @@ clang -fsanitize=address -g tests/test_uaf.c    -o test_uaf    && ./test_uaf    
 - **Data Saved To:** `results/*.log` (summarized in `results/detection_results.md`).
 - **Estimated Runtime:** < 5 seconds total.
 
-### 3. Claim 2 & Extension: Performance & Memory Overhead
+### 3. Claim 2 & Extension 1: Performance & Memory Overhead
 
 ```bash
 ./scripts/run_experiments.sh
@@ -96,19 +96,54 @@ clang -fsanitize=address -g tests/test_uaf.c    -o test_uaf    && ./test_uaf    
 
 - **Expected Output:** Runs each PolyBench/C kernel (`gemm`, `cholesky`, `mvt`) for at least 3 independent trials under both Normal and ASan builds, recording wall-clock execution time (seconds) and Peak RSS (KB) via `/usr/bin/time -v`.
 - **Expected Trends:** Normalized execution time overhead is workload-dependent—approximately **1.55x** (`mvt`), **1.97x** (`gemm`), and **3.13x** (`cholesky`)—while Peak RSS increases stably by **~18%–26%**.
-- **Data Saved To:** `results/raw_data.csv` (WSL2) and `results_from_docker/raw_data_extended.csv` (Docker).
+- **Data Saved To:** `results/raw_data.csv` (WSL2) and `results_from_docker/raw_data_extended_v1.0.csv` (Docker).
 - **Estimated Runtime:** ~2–5 minutes for the full multi-workload suite (`gemm` alone takes < 15 seconds).
 
 ### 4. Statistical Analysis & Visualization
 
 ```bash
-python3 results/analysis.py
-python3 results/figures/plot_results.py
+python3 results/analysis_v1.0.py
+python3 results/figures/plot_results_v1.0.py
 ```
 
-- **Expected Output:** Computes Mean ± Standard Deviation and relative overhead ratios, updating CSV summaries in `results/` and generating `execution_time_overhead.png` and `memory_overhead.png` under `results/figures/`.
+- **Expected Output:** Computes Mean ± Standard Deviation and relative overhead ratios, updating CSV summaries in `results/` (`statistical_summary_v1.0.csv`, `overhead_summary_v1.0.csv`) and generating `execution_time_overhead_v1.0.png` and `memory_overhead_v1.0.png` under `results/figures/`.
 - **Estimated Runtime:** < 5 seconds.
 
+### 5. Extension 2: Automated Fuzzing & Detection Boundaries (By Member C)
+
+#### 5.1 Automated Fuzzing (Breadth)
+
+> **Prerequisite:** Requires `afl++` (`sudo apt-get install -y afl++`).
+
+```bash
+# Compile the fuzzing target with ASan and AFL++ instrumentation
+afl-clang-fast -fsanitize=address -g -O1 tests/fuzz_target.c -o fuzz_target
+
+# Set up seed and run AFL++ (run for ~30–60 seconds)
+mkdir -p fuzz_in && echo "AAAA" > fuzz_in/seed.txt
+afl-fuzz -i fuzz_in -o fuzz_out -- ./fuzz_target @@
+
+# Verify the discovered crash with ASan
+./fuzz_target fuzz_out/default/crashes/id:000000*
+```
+
+- **Expected Output:** AFL++ discovers crashes automatically, and replaying the saved crash input triggers an ASan `stack-buffer-overflow` report.
+- **Evidence:** See `results/afl_fuzz_ui.png`.
+
+#### 5.2 Use-After-Scope Detection Configuration (Depth)
+
+```bash
+# 1. Silent False Negative (When use-after-scope check is disabled)
+clang -fsanitize=address -fno-sanitize-address-use-after-scope -g tests/test_scope.c -o test_scope
+./test_scope        # Output: Value: 42 (No ASan error)
+
+# 2. Successful Detection (When use-after-scope check is enabled)
+clang -fsanitize=address -fsanitize-address-use-after-scope -g tests/test_scope.c -o test_scope_fix
+./test_scope_fix    # Output: ERROR: AddressSanitizer: stack-use-after-scope
+```
+
+- **Expected Output:** Demonstrates that catching stack variable lifetime bugs (`stack-use-after-scope`, shadow byte `0xf8`) depends directly on the corresponding ASan compiler flag configuration.
+- **Evidence:** See `results/scope_silent_blind_spot.png` and `results/scope_asan_caught.png`.
 
 ---
 
