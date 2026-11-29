@@ -4,7 +4,8 @@ This repository contains the replication and extension framework for the USENIX 
 
 1. **Claim 1 (Detection Capability):** Effectiveness in detecting Heap, Stack, and Global Buffer Overflows as well as Use-After-Free errors, along with boundary cases.
 2. **Claim 2 (Performance & Memory Overhead):** Execution time slowdown and Peak RSS memory overhead introduced by `-fsanitize=address`.
-3. **Extension (Workload-Dependent Overhead):** Sensitivity of ASan runtime and memory overhead across distinct PolyBench/C computational kernels.
+3. **Extension 1 (Workload-Dependent Overhead):** Sensitivity of ASan runtime and memory overhead across distinct PolyBench/C computational kernels.
+4. **Extension 2 (Detection Boundary & Fuzzing):** Automated vulnerability discovery via AFL++ fuzzing and deep testing of ASan's blind spots in stack variable lifetime (Use-After-Scope).
 
 ## Team Members & Roles
 
@@ -20,8 +21,8 @@ This repository contains the replication and extension framework for the USENIX 
 - `.gitignore`: Excludes compiled binaries, downloaded benchmark sources, and temporary OS files.
 - `docs/`: Complete project documentation, including paper analysis, extracted claims, claim verification, experimental design, environment setup (`environment.md`), and paper-vs-ours deviations (`deviations.md`).
 - `scripts/`: Automation scripts (`download_benchmarks.sh`, `run_experiments.sh`) for fetching PolyBench/C and executing repeated performance measurements.
-- `tests/`: Intentional C memory bug test cases (`test_asan.c`, `test_stack.c`, `test_global.c`, `test_uaf.c`) and boundary/edge-case tests (`sptest_dfs.c`, `sptest_loop.c`, `wrong_case.c`).
-- `results/`: Collected experimental outputs, including ASan detection logs (`.log`), `detection_results.md`, WSL2 benchmark data (`raw_data.csv`), statistical summaries (`statistical_summary.csv`, `overhead_summary.csv`), `analysis.py`, and generated plots under `results/figures/`.
+- `tests/`: Intentional C memory bug test cases (`test_asan.c`, `test_stack.c`, `test_global.c`, `test_uaf.c`) and boundary/edge-case tests (`sptest_dfs.c`, `sptest_loop.c`)，and extension tests (`fuzz_target.c`, `test_scope.c`).
+- `results/`: Collected experimental outputs, including ASan detection logs (`.log`), `detection_results.md`, WSL2 benchmark data (`raw_data.csv`), statistical summaries (`statistical_summary.csv`, `overhead_summary.csv`), `analysis.py`, and generated plots under `results/figures/`.Extension evidence is stored in `results/extension_evidence/`.
 - `results_from_docker/`: Cross-environment validation datasets (`raw_data.csv`, `raw_data_extended.csv`), environment snapshots, and compile logs generated inside Docker.
 
 ## Environment Requirements
@@ -107,6 +108,7 @@ python3 results/figures/plot_results.py
 
 - **Expected Output:** Computes Mean ± Standard Deviation and relative overhead ratios, updating CSV summaries in `results/` and generating `execution_time_overhead.png` and `memory_overhead.png` under `results/figures/`.
 - **Estimated Runtime:** < 5 seconds.
+
 
 ---
 
