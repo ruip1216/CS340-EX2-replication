@@ -27,3 +27,38 @@ To verify cross-environment reproducibility, benchmark runs were also executed i
 
 - All performance measurements (Normal vs. ASan) were conducted on the same machine under identical compiler optimization flags to minimize environmental variance.
 - Raw environment snapshots are automatically captured by `scripts/run_experiments.sh` and saved to `results/environment_info.txt`.
+
+## Final Verification Environment (2026-12-05)
+
+### Local WSL2
+
+- CPU: Intel Core i7-12800HX (x86-64)
+- OS: Ubuntu 26.04 LTS
+- Kernel: 6.18.33.2-microsoft-standard-WSL2
+- Compiler: Clang 21.1.8 (6ubuntu1)
+- GNU Make: 4.4.1
+- ASan options: default
+
+### Docker
+
+- Base image: ubuntu:24.04
+- Observed OS: Ubuntu 24.04.5 LTS
+- Kernel: 6.18.33.2-microsoft-standard-WSL2
+- Compiler: Clang 18.1.3 (1ubuntu1)
+- Python: 3.12.3
+- Docker Engine: 29.10.1
+
+### Experimental Configuration
+
+- Workloads: GEMM, Cholesky, MVT
+- Optimization: -O2
+- ASan flags: -fsanitize=address -g
+- Measurement: GNU time, using -f "%e,%M"
+- Repetitions: 3 per workload and build mode
+- Total verification runs: 36
+
+These records describe the final verification
+batches, not necessarily the historical experiments.
+
+See final_reproducibility_verification.md for
+the complete verification summary.
